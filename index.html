@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoadGuard AI — Smart Road Damage Detection System</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar / Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🛣️</div>
+        <div>
+          <h1>RoadGuard <span class="accent">AI</span></h1>
+          <p class="subtitle">Intelligent Road Condition &amp; Damage Tracker</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary">
+        <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="scanner">AI Scanner</button>
+        <button type="button" class="nav-btn" data-tab="map">Live Map</button>
+        <button type="button" class="nav-btn" data-tab="reports">Reports</button>
+      </nav>
+      <div class="topbar-actions">
+        <span class="status-pill"><span class="pulse-dot"></span> AI Model Ready</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- DASHBOARD TAB -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="hero-banner">
+          <img src="hero-road-ai.jpg" alt="RoadGuard AI — Smart Road Damage Detection System" class="hero-img">
+          <div class="hero-caption">
+            <h2>AI-Powered Road Condition &amp; Safety Monitoring</h2>
+            <p>Real-time detection of potholes, cracks, uneven surfaces, and waterlogging across Indian roads.</p>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Issues Tracked</div>
+            <div class="kpi-value" id="kpi-total">0</div>
+            <div class="kpi-meta">Across 4 damage categories</div>
+          </div>
+          <div class="kpi-card critical">
+            <div class="kpi-label">Critical Potholes</div>
+            <div class="kpi-value" id="kpi-potholes">0</div>
+            <div class="kpi-meta">Immediate repair needed</div>
+          </div>
+          <div class="kpi-card warning">
+            <div class="kpi-label">Waterlogging Zones</div>
+            <div class="kpi-value" id="kpi-waterlogging">0</div>
+            <div class="kpi-meta">Drainage &amp; flood risk</div>
+          </div>
+          <div class="kpi-card success">
+            <div class="kpi-label">Road Health Index</div>
+            <div class="kpi-value" id="kpi-health">82%</div>
+            <div class="kpi-meta">City-wide average score</div>
+          </div>
+        </div>
+
+        <div class="damage-guide-grid">
+          <div class="guide-card">
+            <div class="guide-icon pothole-bg">🕳️</div>
+            <div>
+              <strong>Potholes</strong>
+              <p class="muted">Deep asphalt cavities causing tire &amp; suspension damage.</p>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-icon crack-bg">⚡</div>
+            <div>
+              <strong>Surface Cracks</strong>
+              <p class="muted">Alligator &amp; linear fractures that weaken road base.</p>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-icon uneven-bg">〰️</div>
+            <div>
+              <strong>Uneven Surface</strong>
+              <p class="muted">Buckled or sunken lanes creating bumpy, unsafe rides.</p>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-icon water-bg">💧</div>
+            <div>
+              <strong>Waterlogging</strong>
+              <p class="muted">Blocked drainage &amp; flooded zones risking hydroplaning.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Damage Breakdown by Type</h2>
+              <span class="badge">Live Data</span>
+            </div>
+            <div class="breakdown-list" id="breakdown-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent AI Detections</h2>
+              <button type="button" class="btn btn-sm btn-outline" onclick="switchTab('reports')">View All</button>
+            </div>
+            <div class="recent-list" id="recent-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI SCANNER TAB -->
+      <section id="tab-scanner" class="tab-panel">
+        <div class="scanner-layout">
+          <div class="card scanner-input-card">
+            <div class="card-header">
+              <h2>AI Road Image Analyzer</h2>
+              <span class="badge">YOLOv8-Road Sim</span>
+            </div>
+
+            <div class="mode-switcher">
+              <button type="button" class="mode-btn active" id="mode-manual-btn" onclick="setScannerMode('manual')">📱 Manual (Phone Camera / Upload)</button>
+              <button type="button" class="mode-btn" id="mode-auto-btn" onclick="setScannerMode('auto')">🚌 Automatic (Transport Camera)</button>
+            </div>
+
+            <!-- MANUAL MODE -->
+            <div id="manual-mode-panel">
+              <p class="muted">Capture a photo using your phone camera, upload an image, or load a sample scene.</p>
+              <div class="upload-zone" id="upload-zone">
+                <input type="file" id="image-upload" accept="image/*" capture="environment" hidden>
+                <div class="upload-prompt">
+                  <div class="upload-icon">📷</div>
+                  <p><strong>Tap to open Phone Camera / Upload</strong></p>
+                  <span>Supports JPG, PNG, WebP (Rear camera ready)</span>
+                </div>
+              </div>
+              <div id="upload-activation" class="activation-banner hidden">
+                <span class="pulse-dot"></span>
+                <span>Image uploaded &amp; AI Scanner Activated — Ready to analyze!</span>
+              </div>
+
+              <div class="sample-buttons">
+                <span class="muted">Try sample road scenes:</span>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="loadSampleScene('pothole')">🕳️ Pothole</button>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="loadSampleScene('crack')">⚡ Cracks</button>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="loadSampleScene('uneven')">〰️ Uneven</button>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="loadSampleScene('waterlogging')">💧 Waterlogging</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- AUTOMATIC MODE -->
+            <div id="auto-mode-panel" class="hidden">
+              <p class="muted">Connects to a vehicle/transport camera to continuously detect road damage and auto-report with GPS location.</p>
+              <div class="auto-controls">
+                <button type="button" class="btn btn-primary" id="start-auto-btn" onclick="startAutoCamera()">▶ Start Auto-Detection</button>
+                <button type="button" class="btn btn-outline hidden" id="stop-auto-btn" onclick="stopAutoCamera()">⏹ Stop</button>
+                <span class="auto-status muted" id="auto-status">Idle</span>
+              </div>
+            </div>
+
+            <div class="canvas-wrapper">
+              <canvas id="ai-canvas" width="640" height="400"></canvas>
+              <div class="scan-overlay" id="scan-overlay">
+                <div class="scan-line"></div>
+                <span>Analyzing road surface...</span>
+              </div>
+            </div>
+
+            <div class="scanner-actions">
+              <button type="button" class="btn btn-primary" id="run-ai-btn" disabled>🔍 Run AI Detection</button>
+              <button type="button" class="btn btn-outline" id="clear-scan-btn">Reset</button>
+            </div>
+          </div>
+
+          <div class="card scanner-results-card">
+            <div class="card-header">
+              <h2>Detection Results</h2>
+            </div>
+            <div id="detection-results" class="detection-empty">
+              <p class="muted">Run AI detection on an image to view bounding boxes, confidence scores, and severity classification.</p>
+            </div>
+
+            <form id="submit-report-form" class="report-form hidden">
+              <h3>Log to Road Tracker</h3>
+              <div class="form-group">
+                <label for="report-location">Location / Road Name</label>
+                <div class="location-input-row">
+                  <input type="text" id="report-location" placeholder="e.g., MG Road, Sector 14" required>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="fillCurrentGPS()">📍 Use GPS</button>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="report-type">Primary Damage</label>
+                  <select id="report-type">
+                    <option value="Pothole">Pothole</option>
+                    <option value="Crack">Crack</option>
+                    <option value="Uneven Surface">Uneven Surface</option>
+                    <option value="Waterlogging">Waterlogging</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="report-severity">Severity</label>
+                  <select id="report-severity">
+                    <option value="Critical">Critical</option>
+                    <option value="High">High</option>
+                    <option value="Moderate">Moderate</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-success full-width">✅ Submit Damage Report</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE MAP TAB -->
+      <section id="tab-map" class="tab-panel">
+        <div id="traveler-alert-banner" class="traveler-alert hidden">
+          <span>⚠️ <strong>Traveler Safety Alert:</strong> <span id="traveler-alert-text">Road damage reported ahead — Drive carefully!</span></span>
+        </div>
+        <div class="map-layout">
+          <div class="card map-card">
+            <div class="card-header">
+              <h2>Interactive City Road Grid</h2>
+              <div class="map-legend">
+                <select id="map-transport-select" aria-label="Select transport mode" onchange="updateTransportMode(this.value)">
+                  <option value="bus">🚌 Bus</option>
+                  <option value="bike">🏍️ Bike</option>
+                  <option value="car">🚗 Car</option>
+                  <option value="walk">🚶 Walk</option>
+                </select>
+                <span class="legend-item"><i class="dot critical"></i> Critical Injury Risk</span>
+                <span class="legend-item"><i class="dot medium"></i> Medium Injury Risk</span>
+                <span class="legend-item"><i class="dot low"></i> Low Injury Risk</span>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="refreshMapAndGPS()">🔄 Refresh Map</button>
+              </div>
+            </div>
+            <div class="city-map" id="city-map"></div>
+          </div>
+
+          <div class="card map-detail-card">
+            <div class="card-header">
+              <h2>Pin Details</h2>
+            </div>
+            <div id="map-pin-detail" class="muted">
+              Click any marker on the city road grid to inspect its AI detection details and repair status.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS TAB -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="card">
+          <div class="card-header reports-header">
+            <h2>All Road Damage Reports</h2>
+            <div class="filters">
+              <select id="filter-type" aria-label="Filter by damage type">
+                <option value="All">All Types</option>
+                <option value="Pothole">Pothole</option>
+                <option value="Crack">Crack</option>
+                <option value="Uneven Surface">Uneven Surface</option>
+                <option value="Waterlogging">Waterlogging</option>
+              </select>
+              <select id="filter-severity" aria-label="Filter by severity">
+                <option value="All">All Severities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Moderate">Moderate</option>
+              </select>
+              <select id="filter-status" aria-label="Filter by status">
+                <option value="All">All Statuses</option>
+                <option value="Reported">Reported</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Repaired">Repaired</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Photo</th>
+                  <th>Location &amp; Address</th>
+                  <th>Date &amp; Time</th>
+                  <th>Damage Type</th>
+                  <th>Severity</th>
+                  <th>AI Confidence</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="reports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
